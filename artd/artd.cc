@@ -74,6 +74,7 @@
 #include "base/macros.h"
 #include "base/mem_map.h"
 #include "base/memfd.h"
+#include "base/nucleus_security.h"
 #include "base/os.h"
 #include "base/pidfd.h"
 #include "base/time_utils.h"
@@ -675,6 +676,9 @@ Result<void> ArtdInjector::Restorecon(
     const std::optional<OutputArtifacts::PermissionSettings::SeContext>& se_context,
     bool recurse) {
   if (!kIsTargetAndroid) {
+    return {};
+  }
+  if (!IsAndroidSelinuxOperational()) {
     return {};
   }
 

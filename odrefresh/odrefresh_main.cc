@@ -28,6 +28,7 @@
 #include "base/file_utils.h"
 #include "base/globals.h"
 #include "base/mem_map.h"
+#include "base/nucleus_security.h"
 #include "base/stl_util.h"
 #include "odr_common.h"
 #include "odr_compilation_log.h"
@@ -58,6 +59,14 @@ using ::art::odrefresh::ShouldDisableRefresh;
 using ::art::odrefresh::SystemPropertyConfig;
 using ::art::odrefresh::SystemPropertyForeach;
 using ::art::odrefresh::ZygoteKind;
+
+int SetFileContext(const char* path, const char* context) {
+  return art::IsAndroidSelinuxOperational() ? setfilecon(path, context) : 0;
+}
+
+int RestoreFileContext(const char* path, unsigned int flags) {
+  return art::IsAndroidSelinuxOperational() ? selinux_android_restorecon(path, flags) : 0;
+}
 
 void UsageMsgV(const char* fmt, va_list ap) {
   std::string error;
@@ -280,7 +289,7 @@ int main(int argc, char** argv) {
   GetSystemProperties(config.MutableSystemProperties());
 
   OdrMetrics metrics(config.GetArtifactDirectory());
-  OnDeviceRefresh odr(config, setfilecon, selinux_android_restorecon);
+  OnDeviceRefresh odr(config, SetFileContext, RestoreFileContext);
 
   std::string_view action(argv[0]);
   CompilationOptions compilation_options;
